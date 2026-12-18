@@ -1,0 +1,11 @@
+# Frontend Packages
+streamlit
+
+# Backend Packages
+fastapi #API Endpoints
+uvicorn #Server
+
+# Loding the .pkl model
+pypickle
+pandas
+scikit-learn==1.6.1
