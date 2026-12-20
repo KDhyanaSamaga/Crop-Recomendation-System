@@ -114,16 +114,16 @@ with st.form("crop_inputs"):
 
     with nutrient_col:
         st.markdown("#### Soil nutrients")
-        nitrogen = st.number_input("Nitrogen (N)")
-        phosphorus = st.number_input("Phosphorus (P)")
-        potassium = st.number_input("Potassium (K)")
+        nitrogen = st.number_input("Nitrogen (N)",min_value=0.0)
+        phosphorus = st.number_input("Phosphorus (P)",min_value=0.0)
+        potassium = st.number_input("Potassium (K)",min_value=0.0)
 
     with climate_col:
         st.markdown("#### Climate and soil")
-        temperature = st.number_input("Temperature (°C)")
-        humidity = st.number_input("Humidity (%)")
-        ph = st.number_input("Soil pH")
-        rainfall = st.number_input("Rainfall (mm)")
+        temperature = st.number_input("Temperature (°C)",min_value=-50.0)
+        humidity = st.number_input("Humidity (%)",min_value=0.0)
+        ph = st.number_input("Soil pH",min_value=0.0,max_value=14.0)
+        rainfall = st.number_input("Rainfall (mm)",min_value=0.0)
 
     with field_col:
         st.markdown("#### Field details")
