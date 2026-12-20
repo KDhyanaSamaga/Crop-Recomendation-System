@@ -10,7 +10,7 @@ from sklearn.preprocessing import LabelEncoder, StandardScaler
 
 
 BASE_DIR = Path(__file__).resolve().parent
-with (BASE_DIR / "Models" / "randomforest-model.pkl").open("rb") as model_file:
+with (BASE_DIR / "Models" / "decisiontree-model.pkl").open("rb") as model_file:
     model = pickle.load(model_file)
 
 # Fit the same preprocessing transforms used to train the model.
