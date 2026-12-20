@@ -8,4 +8,4 @@ uvicorn #Server
 # Dataset download used by train.py
 kagglehub
 pandas
-scikit-learn==1.6.1
+scikit-learn==1.10.0
