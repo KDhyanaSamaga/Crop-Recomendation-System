@@ -149,7 +149,7 @@ if submitted:
         "season": season,
     }
     request = Request(
-        "http://127.0.0.1:8000/predict_crop",
+        "https://crop-recomendation-system-tc1k.onrender.com/predict_crop",
         data=json.dumps(input_data, allow_nan=False).encode("utf-8"),
         headers={"Content-Type": "application/json; charset=utf-8", "Accept": "application/json"},
         method="POST",
