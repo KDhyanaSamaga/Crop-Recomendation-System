@@ -1,1 +1,5 @@
 Models/randomforest-model.pkl
+.venv
+.env
+.vscode
+__pycache__

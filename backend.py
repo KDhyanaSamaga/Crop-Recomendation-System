@@ -1,33 +1,34 @@
-from fastapi import FastAPI
-from fastapi import HTTPException
+"""FastAPI endpoints for crop recommendations."""
 
-import pandas as pd
-from pydantic import BaseModel
-from sklearn.preprocessing import LabelEncoder,StandardScaler
 import pickle
 from pathlib import Path
 
+import pandas as pd
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from sklearn.preprocessing import LabelEncoder, StandardScaler
+
+
 BASE_DIR = Path(__file__).resolve().parent
-model_path = BASE_DIR / 'Models' / 'randomforest-model.pkl'
-with model_path.open('rb') as model_file:
+with (BASE_DIR / "Models" / "randomforest-model.pkl").open("rb") as model_file:
     model = pickle.load(model_file)
 
-df = pd.read_csv(BASE_DIR / 'Dataset' / 'karnataka_crop_dataset_V2.csv')
-df = df.drop(columns=['district'])
-le_soil = LabelEncoder()
-le_season = LabelEncoder()
-le_region = LabelEncoder()
-le_label = LabelEncoder()
+# Fit the same preprocessing transforms used to train the model.
+training_data = pd.read_csv(BASE_DIR / "Dataset" / "karnataka_crop_dataset_V2.csv")
+training_data = training_data.drop(columns=["district"])
 
-df['soil_type'] = le_soil.fit_transform(df['soil_type'])
-df['season'] = le_season.fit_transform(df['season'])
-df['region'] = le_region.fit_transform(df['region'])
-df['label'] = le_label.fit_transform(df['label'])
+region_encoder = LabelEncoder().fit(training_data["region"])
+soil_type_encoder = LabelEncoder().fit(training_data["soil_type"])
+season_encoder = LabelEncoder().fit(training_data["season"])
+label_encoder = LabelEncoder().fit(training_data["label"])
 
-scaler = StandardScaler()
-df[['N', 'P', 'K', 'temperature', 'humidity', 'ph', 'rainfall']] = scaler.fit_transform(df[['N', 'P', 'K', 'temperature', 'humidity', 'ph', 'rainfall']])
+numeric_columns = ["N", "P", "K", "temperature", "humidity", "ph", "rainfall"]
+scaler = StandardScaler().fit(training_data[numeric_columns])
 
-class CropInput(BaseModel):
+app = FastAPI()
+
+
+class CropData(BaseModel):
     nitrogen: float
     phosphorus: float
     potassium: float
@@ -35,30 +36,38 @@ class CropInput(BaseModel):
     humidity: float
     ph: float
     rainfall: float
+    region: str
     soil_type: str
     season: str
-    region: str
 
-app = FastAPI()
 
-@app.post('/predict_crop')
-def predict_crop(input_data: CropInput):
-    input_df = pd.DataFrame([input_data.model_dump()]).rename(columns={
-        'nitrogen': 'N',
-        'phosphorus': 'P',
-        'potassium': 'K',
-    })
+@app.post("/predict_crop")
+def predict_crop(crop: CropData):
+    row = crop.model_dump()
+    features = pd.DataFrame(
+        [
+            {
+                "N": row["nitrogen"],
+                "P": row["phosphorus"],
+                "K": row["potassium"],
+                "temperature": row["temperature"],
+                "humidity": row["humidity"],
+                "ph": row["ph"],
+                "rainfall": row["rainfall"],
+                "soil_type": row["soil_type"],
+                "season": row["season"],
+                "region": row["region"],
+            }
+        ]
+    )
 
     try:
-        input_df['soil_type'] = le_soil.transform(input_df['soil_type'])
-        input_df['season'] = le_season.transform(input_df['season'])
-        input_df['region'] = le_region.transform(input_df['region'])
-    except ValueError as e:
-        raise HTTPException(status_code=400, detail=f"Invalid categorical value: {e}")
+        features["region"] = region_encoder.transform(features["region"])
+        features["soil_type"] = soil_type_encoder.transform(features["soil_type"])
+        features["season"] = season_encoder.transform(features["season"])
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=f"Unsupported category: {exc}") from exc
 
-    num_cols = ['N', 'P', 'K', 'temperature', 'humidity', 'ph', 'rainfall']
-    input_df[num_cols] = scaler.transform(input_df[num_cols])
-
-    prediction = model.predict(input_df)
-    return {'predicted_crop': le_label.inverse_transform(prediction)[0]}
-
+    features[numeric_columns] = scaler.transform(features[numeric_columns])
+    prediction = model.predict(features)
+    return {"predicted_crop": label_encoder.inverse_transform(prediction)[0]}
